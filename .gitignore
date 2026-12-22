@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Local workspace instructions and credentials
+/AGENTS.md
+/.agents/
+/.aws/
+/.codex/
+.env

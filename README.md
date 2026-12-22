@@ -1,0 +1,27 @@
+# UUV 6-DOF Control
+
+This project explores six-degree-of-freedom stabilization and thruster allocation for a hovering underwater vehicle. The first Python prototype converts body-frame velocity into world-frame velocity.
+
+## Run the rotation checks
+
+From the repository root, use Python 3 with NumPy. Skip environment creation if you already have a virtual environment.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install numpy
+.venv/bin/python exercise_a/python/rotation_matrix.py
+```
+
+The script runs six assertions covering roll, pitch, yaw, identity, a known heading and a combined rotation. A successful run ends with `Combined rotation test passed!`.
+
+## Coordinate conventions
+
+[rotation_body_to_ned](exercise_a/python/rotation_matrix.py) takes roll, pitch and yaw in radians and returns a 3 × 3 matrix. Apply it to a column vector with `velocity_ned = R_b_n @ velocity_body`. Both velocities use m/s.
+
+- BODY axes point forward, right and down (FRD).
+- World axes point north, east and down (NED).
+- The rotation order is `Rz(psi) @ Ry(theta) @ Rx(phi)`.
+
+At zero roll and pitch, a yaw of 90° maps forward motion to east. The combined test uses 90° roll and 90° yaw to detect reversed multiplication order.
+
+Next steps include rotation invariants, Euler-rate mapping and the full kinematic model. See [AI usage notes](AI_LOG.md) for the development history.
