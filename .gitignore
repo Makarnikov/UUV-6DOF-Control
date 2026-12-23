@@ -8,3 +8,8 @@ __pycache__/
 /.aws/
 /.codex/
 .env
+
+# Local learning journal
+/WORK_LOG.md
+
+/ned_frame.png
