@@ -21,3 +21,5 @@ The assistant moved the ten checks into unittest, updated the run command and ve
 The assistant added a fixed NED frame plot and checked the projected directions using Matplotlib Agg.
 
 The developer implemented BODY arrows. The assistant added Matplotlib sliders and verified five orientations with Agg and TkAgg.
+
+The assistant added illustrative UUV geometry and verified yaw direction and rigid rotation. All twelve tests passed. Five slider settings were checked with Agg.

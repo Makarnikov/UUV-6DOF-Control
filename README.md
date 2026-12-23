@@ -9,12 +9,14 @@ From the repository root, use Python 3 with NumPy. Skip environment creation if 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install numpy
-.venv/bin/python exercise_a/python/test_rotation_matrix.py
+.venv/bin/python -m unittest discover -s exercise_a/python -v
 ```
 
 Six checks cover roll, pitch, yaw, identity, a known heading and a combined rotation. Four additional checks cover orthogonality, determinant, inverse transformation and speed preservation.
 
 ## Explore BODY orientation
+
+The open frame, camera, floats and eight thrusters use illustrative, dimensionless coordinates. Do not use them for control allocation or vehicle dynamics. Two geometry tests check yaw direction and rigid rotation.
 
 Install Matplotlib with `.venv/bin/python -m pip install matplotlib` and run `.venv/bin/python exercise_a/python/rotation_visualization.py`. Move the roll, pitch and yaw sliders in degrees. Short arrows represent BODY axes. For an interactive desktop run with Tk, prefix the command with `MPLBACKEND=TkAgg`. The Agg backend saves `ned_frame.png` in the working directory.
 
