@@ -23,3 +23,11 @@ The assistant added a fixed NED frame plot and checked the projected directions 
 The developer implemented BODY arrows. The assistant added Matplotlib sliders and verified five orientations with Agg and TkAgg.
 
 The assistant added illustrative UUV geometry and verified yaw direction and rigid rotation. All twelve tests passed. Five slider settings were checked with Agg.
+
+## 2026-12-25 — Thruster geometry
+
+The assistant derived a simulation-only point-force matrix and compared all eight positions and thrust directions with the PX4 Classic SDF. All 15 tests passed. Heavy-specific hydrodynamics remain unverified.
+
+The assistant implemented nominal pseudoinverse allocation and documented the bounded QP. Analytical surge, mixed wrench, null-space and rejection checks passed.
+
+The assistant created a Gazebo allocation demo, corrected force sample timing and restored GUI rendering by adding GzSceneManager. Verified the GUI and the 16 s pose trace.
