@@ -15,7 +15,8 @@ StabilizationController::StabilizationController(StabilizationGains gains)
     !gains_.attitude_kp.allFinite() || !gains_.attitude_kd.allFinite() ||
     !gains_.velocity_kp.allFinite() || !gains_.linear_drag.allFinite() ||
     (gains_.attitude_kp.array() < 0).any() || (gains_.attitude_kd.array() < 0).any() ||
-    (gains_.velocity_kp.array() < 0).any() || (gains_.linear_drag.array() < 0).any())
+    (gains_.velocity_kp.array() < 0).any() || (gains_.linear_drag.array() < 0).any() ||
+    !gains_.quadratic_drag.allFinite() || (gains_.quadratic_drag.array() < 0).any())
   {
     throw std::invalid_argument("Invalid stabilization gains");
   }
@@ -49,7 +50,8 @@ Allocation StabilizationController::step(
   Eigen::Vector3d planar = Eigen::Vector3d::Zero();
   planar.head<2>() = gains_.velocity_kp.cwiseProduct(
     reference.planar_velocity - state.linear_velocity.head<2>()) +
-    gains_.linear_drag.cwiseProduct(reference.planar_velocity);
+    (gains_.linear_drag + gains_.quadratic_drag.cwiseProduct(
+      reference.planar_velocity.cwiseAbs())).cwiseProduct(reference.planar_velocity);
 
   const double tan_pitch = s_pitch / c_pitch;
   Eigen::Matrix3d rates;

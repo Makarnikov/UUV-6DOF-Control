@@ -13,20 +13,21 @@ const double radians = std::acos(-1.0) / 180;
 const ThrusterAllocator allocator(
   reference_configuration(), {true, true, true, true, true, true, true, true});
 const ThrusterForces limit = ThrusterForces::Constant(2);
-const StabilizationGains gains{13, 4, 18, -4.905, {4, 4, 1}, {1.2, 1.2, 0.5},
-  {8, 8}, {4, 4}};
+const StabilizationGains gains{45, 7, 45, -0.982, {10, 10, 1}, {3, 3, 0.5},
+  {8, 8}, {13.7, 0}, {141, 217}};
 const Eigen::Vector3d zero = Eigen::Vector3d::Zero();
 
 TEST(StabilizationTest, MatchesPythonFirstStep)
 {
   StabilizationController controller(gains);
   const MotionState state{1, radians * Eigen::Vector3d(25, -20, -30), zero, zero};
-  const MotionReference reference{2, {0, 0, 45 * radians}, {0.4, -0.2}};
+  const MotionReference reference{2, {0, 0, 45 * radians}, {0.08, -0.04}};
   const auto result = controller.step(state, reference, allocator, -limit, limit, 0.02);
-  // From stabilization_example(planar_reference=(0.4, -0.2)).
-  const auto expected = (ThrusterForces() << 0.140959351130880, 1.158231643946256,
-    0.236863425166813, 1.062327569910323, 1.209799060082497, -0.215945353261467,
-    1.006146293178969, -2).finished();
+  // From stabilization_example(planar_reference=(0.08, -0.04), heavy=True).
+  const auto expected = (ThrusterForces() << -0.13794096132601, 1.19158699206079,
+    -0.860546167224724, -0.193099863510052,
+    0.424897957626675, -0.428423555514777,
+    -1.14667848685855, -2).finished();
   EXPECT_TRUE(result.forces.isApprox(expected, 1e-12));
 }
 
@@ -41,7 +42,7 @@ TEST(StabilizationTest, FreezesDepthIntegralWhenSaturated)
   }
   const MotionReference hover{1, zero, {0, 0}};
   const auto result = controller.step(state, hover, allocator, -limit, limit, 0.02);
-  EXPECT_NEAR(result.achieved[2], -4.905, 1e-12);
+  EXPECT_NEAR(result.achieved[2], -0.982, 1e-12);
 }
 
 TEST(StabilizationTest, WrapsYawAndRejectsSingularPitch)

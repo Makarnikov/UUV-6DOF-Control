@@ -3,21 +3,23 @@
     use_sim_time: true
     target_depth: 2.0
     target_yaw_rad: 0.7853981633974483
-    target_surge: 0.4
-    target_sway: -0.2
+    target_surge: 0.08
+    target_sway: -0.04
     thruster_limit: 2.0
     actuator_full_scale: 2.0
-    depth_kp: 13.0
-    depth_ki: 4.0
-    depth_kd: 18.0
-    restoring_down: -4.905
-    roll_kp: 4.0
-    pitch_kp: 4.0
+    depth_kp: 45.0
+    depth_ki: 7.0
+    depth_kd: 45.0
+    restoring_down: -0.982
+    roll_kp: 10.0
+    pitch_kp: 10.0
     yaw_kp: 1.0
-    roll_kd: 1.2
-    pitch_kd: 1.2
+    roll_kd: 3.0
+    pitch_kd: 3.0
     yaw_kd: 0.5
     surge_kp: 8.0
     sway_kp: 8.0
-    surge_drag: 4.0
-    sway_drag: 4.0
+    surge_drag: 13.7
+    sway_drag: 0.0
+    surge_quadratic: 141.0
+    sway_quadratic: 217.0

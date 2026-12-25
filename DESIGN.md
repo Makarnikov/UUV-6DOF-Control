@@ -1,6 +1,8 @@
 # Exercise A — Static thruster geometry
 
-## Reference and scope
+The installed controller and Gazebo plant use the Heavy adaptation described at the end of this document. The earlier PX4 geometry is retained for the original Python exercises.
+
+## Original prototype reference and scope
 
 The eight-thruster prototype follows the [BlueROV2 Heavy SDF](https://github.com/PX4/PX4-SITL_gazebo-classic/blob/70683dc759cbd3ebccfa78429b564f8b1fb5d149/models/uuv_bluerov2_heavy/uuv_bluerov2_heavy.sdf.jinja) pinned by PX4 v1.16.2. These are simulation coordinates. Revalidate them against the final Harmonic model before integration. The illustrative Python mesh has independent dimensions.
 
@@ -64,20 +66,122 @@ The uuv_control package exports uuv_allocation, a ROS-independent Eigen library.
 
 ## C++17 stabilization core
 
-The ROS-independent stabilization library consumes NED depth, ZYX orientation and FRD velocities. Depth PID produces a NED-down force with hydrostatic feedforward. Attitude PD produces BODY moments via the ZYX rate matrix transpose. Surge and sway feedback and linear drag feedforward produce a force projected onto the NED horizontal plane. The combined wrench goes to the existing C++ allocator. Achieved downward force feeds conditional integration. The controller rejects inputs at the numerical Euler singularity guard and exposes a reset for the depth integral.
+The ROS-independent stabilization library consumes NED depth, ZYX orientation and FRD velocities. Depth PID produces a NED-down force with hydrostatic feedforward. Attitude PD produces BODY moments via the ZYX rate matrix transpose. Surge and sway feedback and linear plus quadratic drag feedforward produce a force projected onto the NED horizontal plane. The combined wrench goes to the existing C++ allocator. Achieved downward force feeds conditional integration. The controller rejects inputs at the numerical Euler singularity guard and exposes a reset for the depth integral.
 
 ## ROS 2 stabilization interface
 
-The stabilization node subscribes to odometry with sensor-data QoS and a one-message queue. Pose is ENU and the child twist is FLU. The node converts to NED/FRD before calling the controller. It publishes eight signed forces in N on thruster_forces and the achieved FRD wrench on achieved_wrench. Both outputs use reliable QoS and a one-message queue. The controller advances using odometry timestamps. A 250 ms wall-time odometry timeout resets the integral and publishes zero forces. The node is the command source in the standalone ROS test. Gazebo actuation, PX4 command ownership and actuator-side command timeout remain integration work.
+The stabilization node subscribes to odometry with sensor-data QoS and a one-message queue. Pose is ENU and the child twist is FLU. The node converts to NED/FRD before calling the controller. It publishes eight signed forces in N on thruster_forces and the achieved FRD wrench on achieved_wrench. Both outputs use reliable QoS and a one-message queue. The controller advances using odometry timestamps. A 250 ms wall-time odometry timeout resets the integral and publishes zero forces. The node is the command source in the standalone ROS test. PX4 command ownership remains open.
 
 ## Gazebo closed-loop command ownership
 
 The standalone demo uses the C++ ROS 2 stabilization node as its single command source. Gazebo publishes 50 Hz ENU/FLU odometry and the clock through ros_gz_bridge. The node's actuator message contains eight dimensionless signed commands. The Gazebo plant maps these to N using the matching 2 N limit, rotates the forces to the world frame and applies each at its SDF-derived body offset. Missing commands time out after 250 ms on the plant side.
 
-The demo plant uses an 11 kg rigid body, linear damping and fully submerged buoyancy with illustrative parameters. The plant omits added mass. Its 2 N disturbance is applied in the world down direction. PX4 and ros2_control are not connected in this standalone demonstration.
+The Heavy plant uses 13.5 kg, diagonal rigid inertia and all six added inertia terms in SDFormat 1.10. Gazebo handles body and fluid inertia. The plugin applies linear and quadratic drag in FLU, buoyancy (131.588 N) 1 cm above the CG, the downward disturbance and eight signed thrust forces. The collision box uses the URDF bounding dimensions. The visual hull is schematic. Pure heave was checked independently. The simulation tests do not independently identify every coupled hydrodynamic term.
 
 ## Fault status in the Gazebo closed loop
 
 The plant can independently suppress one thruster at 10 s and report its 1-based channel number at 10 Hz. The controller latches reported channels out of allocation. The ROS fault subscription uses a reliable queue of eight entries to retain separate fault events while the executor is busy. Loss of rank latches zero thrust for the lifetime of the node. Zero thrust is command shutdown. For the slightly negatively buoyant model it does not hold depth or establish safe recovery. The fault status in this experiment is simulated ground truth. Detection and a recovery policy remain separate work.
 
 The ament package installs the Gazebo world, plant plugin, ROS launch file and stabilization YAML together. The YAML separates the motor command limit from the normalization full scale. The full scale matches the Gazebo plant's SDF value. A lower command limit scales down the actual permitted force without recalibrating the actuator.
+
+## ros2_control motor path
+
+The installed launch exposes two mutually exclusive actuator paths. Setting
+`use_ros2_control:=true` disables the stabilization node's direct actuator
+publisher. The stabilization node continues to publish signed thrust commands in
+N on `/uuv/thruster_forces`. The forward command controller claims eight
+prismatic effort interfaces in T1–T8 order. The simulated hardware adapter is
+the sole publisher of `/uuv/actuator_commands`. The existing bridge and Gazebo
+plant consume the normalized messages. The URDF defines command channels only.
+Vehicle feedback still comes from Gazebo odometry.
+
+The hardware adapter clamps commands to its 2 N full scale and publishes zero
+for unclaimed channels or after 250 ms without a valid thrust request. Gazebo
+retains its own command timeout. The active Gazebo demo has no PX4 command
+publisher. The common ROS/Gazebo command path and the PX4 telemetry experiment
+remain separate.
+
+### PX4 SITL odometry transport probe
+
+The optional Python test check_px4_input.py mirrors /uuv/odometry into
+/uuv_sih/fmu/in/vehicle_visual_odometry while a fresh disarmed VehicleStatus
+is present and one subscriber is discovered. The isolated PX4 v1.16.2 SIH
+quadrotor (autostart 10040) serves only as a DDS receiver. Gazebo remains
+the UUV plant and ros2_control owns its actuator output. No EKF fusion or
+PX4 control of this vehicle is demonstrated.
+
+The probe sends NED pose and BODY-FRD twist with unknown variances.
+Both time fields are zero on the wire so the v1.16.2 generated uCDR
+deserializer stamps them at reception. This loses capture timing.
+The DDS clock synchronizer reset once and reconverged during the run.
+Verify measurement timing before using these observations for estimation.
+
+### Comparing SITL odometry logs
+
+In the v1.16.2 source, src/modules/logger/logged_topics.cpp applies the
+vision profile after estimator replay. Profile 131 therefore records
+vehicle_visual_odometry at a requested 30 ms interval. The first ULog
+contained 606 rows spanning 18.124 s (33.38 Hz). The log count by itself
+cannot measure DDS loss.
+
+For the diagnostic only, start a fresh SIH instance with
+PX4_PARAM_SDLOG_PROFILE=3 to retain estimator replay without the vision
+rate override. Run check_px4_input.py with --trace sent.csv in the ROS
+environment with px4_msgs. Optionally add --warmup 100 and allow 13000
+Gazebo iterations. Preliminary publications are outside the 950-sample
+measurement window. Compare using a Python environment with pyulog and NumPy:
+
+```bash
+python ros2_ws/src/uuv_control/test/check_px4_trace.py sent.csv flight.ulg
+```
+
+The check requires unique float32 NED positions in this moving scenario.
+It compares positions in order and reports elapsed time between corresponding
+endpoints on each clock. The elapsed-time difference includes simulator
+pacing and delivery jitter and cannot determine one-way latency.
+
+### Heavy benchmark feasibility
+
+The Python HEAVY_BENCHMARK parameter set follows [the BlueROV2 benchmark,
+Appendix A, Table A1](https://www.mdpi.com/2077-1312/10/12/1898#app1-jmse-10-01898).
+It represents one published Heavy configuration. The paper discusses
+uncertainty in the estimated added mass. Body axes are FRD at the CG.
+The six diagonal entries follow u, v, w, p, q, r. Inertias use kg and kg m².
+Drag coefficients multiply velocity and absolute velocity times velocity
+to give N or N m. Using the table's gravity of 9.82 m/s², 13.5 kg mass
+and 0.0134 m³ displacement in fresh water gives 0.982 N downward.
+Effective heave inertia is 32.18 kg. The CB lies 0.01 m above the CG.
+
+The initial feasibility calculation used the earlier PX4 geometry.
+With benchmark drag, 0.4 m/s surge requires 28.04 N against a maximum
+5.657 N from the original PX4 geometry and ±2 N test bounds. At level
+steady motion with u = 0.08 and v = −0.04 m/s, a 2 N downward load and T1
+disabled, the seven-column allocation needs at most 1.659 N per motor.
+This assumes a common CG and allocation origin and retains the project's
+motor layout. It establishes static feasibility only. The published layout
+and real motor limits are separate from this test.
+
+### Selected Heavy adaptation for Exercise A
+
+Use the [CLASS-Lab eight-thruster URDF](https://github.com/CLASS-Lab/BlueROV2Heavy-Gazebo-with-IDMB-CBF-DOB/tree/a64b4cd67b409f837bdeca7dff642d385905f933/src/bluerov2_description/urdf)
+as the geometry reference for the Harmonic port. Its base inertia and
+added mass agree with the benchmark above. Retain the paper's CG-relative
+buoyancy offset and constant linear damping. The Xacro uses a different
+buoyancy origin convention and puts linear terms in forward-speed damping.
+This is a documented adaptation. Upstream plugins are not installed.
+
+Interpret joint origins in actuators.xacro as FLU link coordinates,
+subtract the base.xacro inertial origin (0, 0, −0.067) m and transform both
+lever arms and positive axes to FRD. Use the force directions in
+[TAM.yaml](https://github.com/CLASS-Lab/BlueROV2Heavy-Gazebo-with-IDMB-CBF-DOB/blob/a64b4cd67b409f837bdeca7dff642d385905f933/src/bluerov2_control/config/TAM.yaml).
+Recompute moments because the first yaw lever from the geometry is
+0.2355/√2 m in FLU while the file reports 0.1888 m. The resulting FRD
+matrix has rank six with and without T1. Motor signs differ from the
+legacy PX4 layout. Both allocation and plant now use the same adapted layout.
+
+The Python and C++ Heavy runs use quadratic and linear drag feedforward, the same
+illustrative ±2 N limit, and 0.08 and −0.04 m/s targets. Depth gains
+(Kp, Kd, Ki) = (45, 45, 7) gave the lowest peak depth error over 20–25 s
+among four trial settings. This is a scenario-specific tuning result.
+
+The tilted test exceeded the local 1° check during 4–5 s with the original roll and pitch PD gains. Increasing Kp from 4 to 10 N m/rad and Kd from 1.2 to 3 N m s/rad reduced the measured peak absolute angle to 0.60814° in the tuned run. The same gains are used in Python, YAML and the C++ defaults.

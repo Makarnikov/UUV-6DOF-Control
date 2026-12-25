@@ -38,12 +38,12 @@ wait_for(lambda: odometry.get_subscription_count() and
          force_subscription.get_publisher_count() and wrench_subscription.get_publisher_count())
 send(0, 0)
 wait_for(lambda: forces and wrenches)
-assert max(abs(x - y) for x, y in zip(forces[-1].data, [0,0,0,0,-2,2,2,-2], strict=True)) < 1e-10
+assert max(abs(x - y) for x, y in zip(forces[-1].data, [0,0,0,0,-2,-2,-2,-2], strict=True)) < 1e-10
 assert abs(wrenches[-1].wrench.force.z - 8) < 1e-10
-send(20_000_000, -0.1)
+send(20_000_000, -0.85)
 wait_for(lambda: len(wrenches) >= 2)
-assert abs(wrenches[-1].wrench.force.z - 6.295) < 1e-10
-print('FRD achieved heave: 8.000 N, then 6.295 N with downward velocity')
+assert abs(wrenches[-1].wrench.force.z - 5.768) < 1e-10
+print('FRD achieved heave: 8.000 N, then 5.768 N with downward velocity')
 wait_for(lambda: len(forces) >= 3 and not any(forces[-1].data))
 print('All eight commands zero after odometry timeout')
 wait_for(lambda: fault.get_subscription_count() > 0)

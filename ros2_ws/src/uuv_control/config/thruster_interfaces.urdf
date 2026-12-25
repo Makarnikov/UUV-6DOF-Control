@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<robot name="uuv_thruster_command_interfaces">
+  <link name="base_link"/>
+  <link name="command_channel_1"/>
+  <joint name="thruster_1" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_1"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_2"/>
+  <joint name="thruster_2" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_2"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_3"/>
+  <joint name="thruster_3" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_3"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_4"/>
+  <joint name="thruster_4" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_4"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_5"/>
+  <joint name="thruster_5" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_5"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_6"/>
+  <joint name="thruster_6" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_6"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_7"/>
+  <joint name="thruster_7" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_7"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <link name="command_channel_8"/>
+  <joint name="thruster_8" type="prismatic">
+    <parent link="base_link"/>
+    <child link="command_channel_8"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-1" upper="1" velocity="1" effort="2"/>
+  </joint>
+  <ros2_control name="uuv_sim_thrusters" type="system">
+    <hardware>
+      <plugin>uuv_control/SimThrusterSystem</plugin>
+      <param name="actuator_full_scale">2.0</param>
+    </hardware>
+    <joint name="thruster_1">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_2">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_3">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_4">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_5">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_6">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_7">
+      <command_interface name="effort"/>
+    </joint>
+    <joint name="thruster_8">
+      <command_interface name="effort"/>
+    </joint>
+  </ros2_control>
+</robot>

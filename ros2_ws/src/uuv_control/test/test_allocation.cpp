@@ -18,7 +18,7 @@ TEST(AllocationTest, PureSurgeMatchesAnalyticalAndPythonResults)
   const auto desired = (Wrench() << 20, 0, 0, 0, 0, 0).finished();
   const auto result = allocator.allocate(desired, -broad_limit, broad_limit);
   const auto expected = (ThrusterForces() << 5 * std::sqrt(2.0), 5 * std::sqrt(2.0),
-    5 * std::sqrt(2.0), 5 * std::sqrt(2.0), 0, 0, 0, 0).finished();
+    -5 * std::sqrt(2.0), -5 * std::sqrt(2.0), 0, 0, 0, 0).finished();
   EXPECT_TRUE(result.forces.isApprox(expected, 1e-12));
   EXPECT_TRUE(result.achieved.isApprox(desired, 1e-12));
 }

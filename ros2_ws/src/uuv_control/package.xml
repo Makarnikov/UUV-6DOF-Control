@@ -12,6 +12,11 @@
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
   <depend>actuator_msgs</depend>
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>forward_command_controller</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
   <build_depend>pkg-config</build_depend>
   <depend>gz_sim_vendor</depend>
   <depend>gz_plugin_vendor</depend>

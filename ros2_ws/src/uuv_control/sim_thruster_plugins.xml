@@ -1,0 +1,6 @@
+<library path="uuv_sim_thruster_system">
+  <class name="uuv_control/SimThrusterSystem" type="uuv_control::SimThrusterSystem"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>Map eight simulated prismatic effort channels in newtons to Gazebo thrust.</description>
+  </class>
+</library>

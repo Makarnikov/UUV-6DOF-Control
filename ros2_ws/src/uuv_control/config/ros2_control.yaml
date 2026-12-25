@@ -1,0 +1,11 @@
+/uuv/controller_manager:
+  ros__parameters:
+    use_sim_time: true
+    update_rate: 50
+    thruster_forward:
+      type: forward_command_controller/ForwardCommandController
+
+/uuv/thruster_forward:
+  ros__parameters:
+    joints: [thruster_1, thruster_2, thruster_3, thruster_4, thruster_5, thruster_6, thruster_7, thruster_8]
+    interface_name: effort

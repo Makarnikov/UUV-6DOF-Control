@@ -27,7 +27,7 @@ public:
     reference_.depth = declare_parameter("target_depth", 2.0);
     reference_.angles = {0, 0, declare_parameter("target_yaw_rad", std::acos(-1.0) / 4)};
     reference_.planar_velocity = {
-      declare_parameter("target_surge", 0.4), declare_parameter("target_sway", -0.2)};
+      declare_parameter("target_surge", 0.08), declare_parameter("target_sway", -0.04)};
     const double limit = declare_parameter("thruster_limit", 2.0);
     actuator_full_scale_ = declare_parameter("actuator_full_scale", 2.0);
     if (!std::isfinite(limit) || limit <= 0 || !std::isfinite(actuator_full_scale_) ||
@@ -39,7 +39,9 @@ public:
     }
     limit_.setConstant(limit);
     thrust_pub_ = create_publisher<std_msgs::msg::Float64MultiArray>("thruster_forces", 1);
-    actuator_pub_ = create_publisher<actuator_msgs::msg::Actuators>("actuator_commands", 1);
+    if (declare_parameter("publish_actuator_commands", true)) {
+      actuator_pub_ = create_publisher<actuator_msgs::msg::Actuators>("actuator_commands", 1);
+    }
     wrench_pub_ = create_publisher<geometry_msgs::msg::WrenchStamped>("achieved_wrench", 1);
     odometry_sub_ = create_subscription<nav_msgs::msg::Odometry>(
       "odometry", rclcpp::SensorDataQoS().keep_last(1),
@@ -60,14 +62,15 @@ private:
   StabilizationGains load_gains()
   {
     return {
-      declare_parameter("depth_kp", 13.0), declare_parameter("depth_ki", 4.0),
-      declare_parameter("depth_kd", 18.0), declare_parameter("restoring_down", -4.905),
-      {declare_parameter("roll_kp", 4.0), declare_parameter("pitch_kp", 4.0),
+      declare_parameter("depth_kp", 45.0), declare_parameter("depth_ki", 7.0),
+      declare_parameter("depth_kd", 45.0), declare_parameter("restoring_down", -0.982),
+      {declare_parameter("roll_kp", 10.0), declare_parameter("pitch_kp", 10.0),
         declare_parameter("yaw_kp", 1.0)},
-      {declare_parameter("roll_kd", 1.2), declare_parameter("pitch_kd", 1.2),
+      {declare_parameter("roll_kd", 3.0), declare_parameter("pitch_kd", 3.0),
         declare_parameter("yaw_kd", 0.5)},
       {declare_parameter("surge_kp", 8.0), declare_parameter("sway_kp", 8.0)},
-      {declare_parameter("surge_drag", 4.0), declare_parameter("sway_drag", 4.0)}
+      {declare_parameter("surge_drag", 13.7), declare_parameter("sway_drag", 0.0)},
+      {declare_parameter("surge_quadratic", 141.0), declare_parameter("sway_quadratic", 217.0)}
     };
   }
 
@@ -155,12 +158,14 @@ private:
     std_msgs::msg::Float64MultiArray command;
     command.data.assign(forces.data(), forces.data() + forces.size());
     thrust_pub_->publish(command);
-    actuator_msgs::msg::Actuators actuators;
-    actuators.header.stamp = stamp;
-    for (Eigen::Index channel = 0; channel < forces.size(); ++channel) {
-      actuators.normalized.push_back(std::clamp(forces[channel] / actuator_full_scale_, -1.0, 1.0));
+    if (actuator_pub_) {
+      actuator_msgs::msg::Actuators actuators;
+      actuators.header.stamp = stamp;
+      for (Eigen::Index channel = 0; channel < forces.size(); ++channel) {
+        actuators.normalized.push_back(std::clamp(forces[channel] / actuator_full_scale_, -1.0, 1.0));
+      }
+      actuator_pub_->publish(actuators);
     }
-    actuator_pub_->publish(actuators);
     geometry_msgs::msg::WrenchStamped achieved;
     achieved.header.stamp = stamp;
     achieved.header.frame_id = "base_link_frd";

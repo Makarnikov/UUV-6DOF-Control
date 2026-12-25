@@ -75,3 +75,25 @@ The assistant enabled nonzero surge and sway setpoints in the ROS 2/Gazebo demo 
 The assistant verified known T1 fault reallocation in Gazebo. A separate ROS test caught sequential fault events being overwritten by a one-message queue. Enlarging the reliable queue to eight entries restored the rank-loss shutdown behavior.
 
 The assistant packaged the Gazebo world, plugin, controller YAML and ROS 2 launch file. The installed launch passed the moving T1 fault experiment and all seven Google Tests passed.
+
+The assistant added a selectable ros2_control motor path and verified exclusive actuator ownership, moving T1 fault tracking, and zero commands after stopping the controller. All seven Google Tests passed.
+
+The assistant added three offline PX4 odometry checks using analytical poses and ROS serialization. All passed. Simulation timestamps still require clock alignment before SITL publication.
+
+The assistant added a disarmed SIH transport probe and checked PX4 ULog frames, increasing reception times and final pose and speed after a Gazebo T1 run. The listener timed out. ULog contained 606 observations for 950 ROS sends. Delivery rate and acquisition time alignment remain unverified.
+
+The assistant compared ULog profiles 131 and 3. Profile 3 captured 943/950 positions, then 93 preliminary records and 950/950 measured positions with warmup. A 280 ms span difference persisted and DDS time sync reconverged after a reset.
+
+The assistant added host clock diagnostics. Both SITL runs matched 950 measured positions. Temporary speed compensation was a diagnostic only. The assignment specifies no clock error threshold.
+
+The user requested strict alignment with the assignment. The assistant captured the installed ros2_control T1 run and plotted measured tracking and actuator commands. The verifier checked the bounds and failed channel. Level initial conditions limit the attitude evidence.
+
+The assistant added an optional tilted launch and verified recovery with the Gazebo controller and passive buoyancy together. The first velocity sample was anomalous and is disclosed in the figure and README.
+
+The assistant aligned Gazebo heave added mass with the illustrative Python model. Verified ten unpowered depths and reran both T1 scenarios. Other added inertia coefficients remain unvalidated.
+
+The assistant checked the published Heavy benchmark Table A1 against the demo and added a separate Python parameter set. Free heave, surge infeasibility and steady T1 allocation tests passed. Gazebo remains unchanged.
+
+The assistant compared the CLASS-Lab URDF and published benchmark, recomputed moments, and tested Heavy tracking after T1 loss. The stock TAM moments were rejected due to geometry mismatch. All 55 Python tests passed.
+
+The assistant ported the Heavy geometry, six-axis added inertia, drag and control gains to C++ and Harmonic. The tilted case initially exceeded 1 degree before the load. Retuned roll and pitch PD and repeated both fault runs. A 500 Hz startup trace motivated a sampled drag approximation in the free-heave test. The first velocity spike remains unresolved.

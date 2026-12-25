@@ -15,14 +15,14 @@ Configuration reference_configuration()
 {
   const double diagonal = 1.0 / std::sqrt(2.0);
   const std::array<Eigen::Vector3d, 8> positions{{
-    {0.14, 0.10, 0}, {0.14, -0.10, 0}, {-0.14, 0.10, 0}, {-0.14, -0.10, 0},
-    {0.12, 0.22, -0.06}, {0.12, -0.22, -0.06},
-    {-0.12, 0.22, -0.06}, {-0.12, -0.22, -0.06}
+    {0.1355, 0.10, 0}, {0.1355, -0.10, 0}, {-0.1475, 0.10, 0}, {-0.1475, -0.10, 0},
+    {0.12, 0.218, -0.067}, {0.12, -0.218, -0.067},
+    {-0.12, 0.218, -0.067}, {-0.12, -0.218, -0.067}
   }};
   const std::array<Eigen::Vector3d, 8> directions{{
     {diagonal, -diagonal, 0}, {diagonal, diagonal, 0},
-    {diagonal, diagonal, 0}, {diagonal, -diagonal, 0},
-    {0, 0, -1}, {0, 0, 1}, {0, 0, 1}, {0, 0, -1}
+    {-diagonal, -diagonal, 0}, {-diagonal, diagonal, 0},
+    {0, 0, -1}, {0, 0, -1}, {0, 0, -1}, {0, 0, -1}
   }};
   Configuration configuration;
   for (std::size_t channel = 0; channel < positions.size(); ++channel) {

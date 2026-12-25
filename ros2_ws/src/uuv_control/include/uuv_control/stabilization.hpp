@@ -31,6 +31,7 @@ struct StabilizationGains
   Eigen::Vector3d attitude_kd;
   Eigen::Vector2d velocity_kp;
   Eigen::Vector2d linear_drag;
+  Eigen::Vector2d quadratic_drag;
 };
 
 class StabilizationController

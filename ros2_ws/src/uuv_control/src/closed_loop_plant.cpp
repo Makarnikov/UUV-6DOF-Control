@@ -52,11 +52,16 @@ class ClosedLoopPlant final : public sim::System, public sim::ISystemConfigure,
     if (info.paused || info.dt.count() <= 0) return;
     const auto pose = sim::worldPose(link_.Entity(), ecm);
     const auto rotate = [&pose](const Vector &body) { return pose.Rot().RotateVector(body); };
-    // Illustrative fully submerged, slightly negative buoyancy.
-    link_.AddWorldForce(ecm, {0, 0, 103.005}, {0, 0, 0.05});
+    // Heavy benchmark in fresh water, with CB 1 cm above CG.
+    link_.AddWorldForce(ecm, {0, 0, 13.4 * 9.82}, {0, 0, 0.01});
     const auto v = pose.Rot().RotateVectorReverse(link_.WorldLinearVelocity(ecm).value_or(Vector{}));
-    const auto w = link_.WorldAngularVelocity(ecm).value_or(Vector{});
-    link_.AddWorldWrench(ecm, rotate({-4*v.X(), -4*v.Y(), -8*v.Z()}), -0.12*w);
+    const auto w = pose.Rot().RotateVectorReverse(link_.WorldAngularVelocity(ecm).value_or(Vector{}));
+    const auto drag = [](double speed, double linear, double quadratic) {
+      return -(linear + quadratic * std::abs(speed)) * speed;
+    };
+    link_.AddWorldWrench(ecm,
+      rotate({drag(v.X(), 13.7, 141), drag(v.Y(), 0, 217), drag(v.Z(), 33, 190)}),
+      rotate({drag(w.X(), 0, 1.19), drag(w.Y(), 0.8, 0.47), drag(w.Z(), 0, 1.5)}));
 
     std::array<double, 8> command{};
     {

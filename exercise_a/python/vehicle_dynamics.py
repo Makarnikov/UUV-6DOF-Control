@@ -25,6 +25,19 @@ class VehicleParameters:
     center_of_buoyancy: tuple[float, float, float]
     linear_damping: tuple[float, float, float, float, float, float]
     quadratic_damping: tuple[float, float, float, float, float, float]
+    gravity: float = 9.81
+
+
+# BlueROV2 Heavy benchmark, DOI 10.3390/jmse10121898, Appendix A, Table A1.
+# Positive diagonal magnitudes in Fossen's left-hand convention.
+HEAVY_BENCHMARK = VehicleParameters(
+    mass=13.5, inertia=(0.26, 0.23, 0.37),
+    added_inertia=(6.36, 7.12, 18.68, 0.189, 0.135, 0.222),
+    fluid_density=1000, displaced_volume=0.0134, center_of_buoyancy=(0, 0, -0.01),
+    linear_damping=(13.7, 0, 33, 0, 0.8, 0),
+    quadratic_damping=(141, 217, 190, 1.19, 0.47, 1.5),
+    gravity=9.82,
+)
 
 
 def state_rate(state, wrench, parameters):
@@ -55,6 +68,6 @@ def state_rate(state, wrench, parameters):
     damping = damping_term(velocity, parameters.linear_damping, parameters.quadratic_damping)
     restoring = restoring_vector(angles, parameters.mass, parameters.fluid_density,
                                  parameters.displaced_volume, (0, 0, 0),
-                                 parameters.center_of_buoyancy)
+                                 parameters.center_of_buoyancy, parameters.gravity)
     acceleration = (wrench - coriolis_term - damping - restoring) / total_inertia
     return np.concatenate((pose_rate(angles, velocity), acceleration))

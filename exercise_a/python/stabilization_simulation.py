@@ -10,13 +10,13 @@ from control_allocation import allocate_available_thrust
 from depth_simulation import heave_command, update_integral_force
 from rotation_matrix import rotation_body_to_ned
 from surge_simulation import rk4_step
-from thruster_geometry import configuration_matrix
-from vehicle_dynamics import VehicleParameters
+from thruster_geometry import configuration_matrix, heavy_configuration
+from vehicle_dynamics import HEAVY_BENCHMARK, VehicleParameters
 
 
-def stabilization_example(*, planar_reference=None, failed_thruster=None):
+def stabilization_example(*, planar_reference=None, failed_thruster=None, heavy=False):
     """Track depth, attitude and optional BODY surge/sway references in m/s."""
-    parameters = VehicleParameters(
+    parameters = HEAVY_BENCHMARK if heavy else VehicleParameters(
         mass=11, inertia=(0.1, 0.1, 0.1), added_inertia=(0, 0, 2, 0, 0, 0),
         fluid_density=1000, displaced_volume=0.0105, center_of_buoyancy=(0, 0, -0.05),
         linear_damping=(4, 4, 8, 0.12, 0.12, 0.12), quadratic_damping=(0,) * 6,
@@ -27,12 +27,13 @@ def stabilization_example(*, planar_reference=None, failed_thruster=None):
             raise ValueError("Expected two finite BODY velocity references")
     dt, steps = 0.02, 1250
     depth_target = 2.0
+    depth_kp, depth_kd, depth_ki = (45, 45, 7) if heavy else (13, 18, 4)
     angle_target = np.deg2rad([0, 0, 45])
-    kp = np.array([4.0, 4.0, 1.0])
-    kd = np.array([1.2, 1.2, 0.5])
-    B = configuration_matrix()
+    kp = np.array([10, 10, 1] if heavy else [4.0, 4.0, 1.0])
+    kd = np.array([3, 3, 0.5] if heavy else [1.2, 1.2, 0.5])
+    B = heavy_configuration() if heavy else configuration_matrix()
     # Fossen g_z in NED is buoyancy minus weight.
-    restoring_z = 9.81 * (parameters.fluid_density * parameters.displaced_volume - parameters.mass)
+    restoring_z = parameters.gravity * (parameters.fluid_density * parameters.displaced_volume - parameters.mass)
     states = np.zeros((steps + 1, 12))
     states[0, 2] = 1.0
     states[0, 3:6] = np.deg2rad([25, -20, -30])
@@ -47,13 +48,15 @@ def stabilization_example(*, planar_reference=None, failed_thruster=None):
         ned_down_in_body = rotation_body_to_ned(*angles)[2, :]
         depth_rate = ned_down_in_body @ state[6:9]
         requested_down = heave_command(state[2], depth_rate, depth_target,
-                                       13, 18, restoring_z) + integral_force
+                                       depth_kp, depth_kd, restoring_z) + integral_force
         moment = attitude_moment(angles, state[9:], angle_target, kp, kd)
         body_force = requested_down * ned_down_in_body
         if planar_reference is not None:
             # Drag feedforward plus feedback on the measured BODY velocities.
             effort = 8.0 * (planar_reference - state[6:8])
             effort += np.asarray(parameters.linear_damping[:2]) * planar_reference
+            effort += (np.asarray(parameters.quadratic_damping[:2]) *
+                       np.abs(planar_reference) * planar_reference)
             planar_force = np.r_[effort, 0.0]
             # Keep this contribution orthogonal to NED down.
             body_force += planar_force - (planar_force @ ned_down_in_body) * ned_down_in_body
@@ -64,7 +67,7 @@ def stabilization_example(*, planar_reference=None, failed_thruster=None):
         applied = B @ thrust[index]
         achieved_down = ned_down_in_body @ applied[:3]
         integral_force = update_integral_force(
-            integral_force, 4 * (depth_target - state[2]) * dt, requested_down, achieved_down
+            integral_force, depth_ki * (depth_target - state[2]) * dt, requested_down, achieved_down
         )
         if index >= 250:
             applied[:3] += 2.0 * ned_down_in_body
@@ -74,6 +77,7 @@ def stabilization_example(*, planar_reference=None, failed_thruster=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--heavy", action="store_true", help="Use the Heavy reference adaptation")
     parser.add_argument("--output", type=Path, default=Path("stabilization_response.png"))
     parser.add_argument("--velocity", type=float, nargs=2, metavar=("SURGE", "SWAY"))
     parser.add_argument("--fail-thruster", type=int, choices=range(1, 5),
@@ -82,7 +86,7 @@ def main():
     import matplotlib.pyplot as plt
 
     time, states, thrust = stabilization_example(
-        planar_reference=args.velocity, failed_thruster=args.fail_thruster
+        planar_reference=args.velocity, failed_thruster=args.fail_thruster, heavy=args.heavy
     )
     row_count = 3 if args.velocity is None else 4
     fig, axes = plt.subplots(row_count, 1, sharex=True, figsize=(7.5, 2 * row_count),

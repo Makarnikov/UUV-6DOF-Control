@@ -1,4 +1,4 @@
-"""Static point-force model for PX4 Classic BlueROV2 Heavy. See DESIGN.md."""
+"""BlueROV2 Heavy point-force layouts at their respective moment origins."""
 
 import numpy as np
 
@@ -24,3 +24,22 @@ def configuration_matrix():
     positions, directions = thruster_geometry()
     moments = np.cross(positions, directions)
     return np.vstack((directions.T, moments.T))
+
+
+def heavy_configuration():
+    """CLASS-Lab Heavy geometry in FRD about the URDF inertial origin."""
+    # FLU link coordinates in metres, with positive axes from TAM.yaml.
+    positions = np.array([
+        [0.1355, -0.1, -0.067], [0.1355, 0.1, -0.067],
+        [-0.1475, -0.1, -0.067], [-0.1475, 0.1, -0.067],
+        [0.12, -0.218, 0], [0.12, 0.218, 0],
+        [-0.12, -0.218, 0], [-0.12, 0.218, 0],
+    ])
+    directions = np.array([
+        [1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0],
+        [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1],
+    ], dtype=float)
+    directions[:4] /= np.sqrt(2)
+    positions = (positions - [0, 0, -0.067]) * [1, -1, -1]
+    directions *= [1, -1, -1]
+    return np.vstack((directions.T, np.cross(positions, directions).T))
