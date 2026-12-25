@@ -18,3 +18,10 @@ __pycache__/
 /PR - System Controlling Engineer - Engineer's Test.pdf
 
 /exercise_a/gazebo/build/
+
+/ros2_ws/build/
+/ros2_ws/install/
+/ros2_ws/log/
+
+# Local build logs
+/log/
